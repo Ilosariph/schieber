@@ -2,32 +2,35 @@
 // (Eicheln, Schellen, Rosen, Schilten); no images, scales with the --cw card width.
 import { RANKS, rank, suit, SUITS } from './schieber.js';
 
+const INK = '#2c2826';
+const YEL = '#f2d33c';
 const ICONS = [
-  // Eicheln: acorn with a hatched cap and a stem
-  `<path d="M12 2.2c.5 0 .9.4.9.9v1.6h-1.8V3.1c0-.5.4-.9.9-.9z" fill="#5a3b1c"/>
-   <path d="M5.2 10.2c0-3.4 3-5.8 6.8-5.8s6.8 2.4 6.8 5.8c0 .6-.5 1-1 1H6.2c-.6 0-1-.4-1-1z" fill="#6b4420"/>
-   <path d="M7 6.6l9.4 4.4M9.3 5.2l8.5 4.3M6 8.8l6 2.4M12.2 4.6l-5.8 5.8M15.6 5.4l-6 5.8M18.2 7.6l-3.6 3.6" stroke="#9a6a35" stroke-width=".7" fill="none"/>
-   <path d="M6.4 11.2h11.2c0 5.2-2.6 9.6-5.6 10.6-3-1-5.6-5.4-5.6-10.6z" fill="#d49a45"/>
-   <path d="M9 12.5c.2 3 1.2 5.6 2.6 7" stroke="#f1c983" stroke-width="1" fill="none" stroke-linecap="round"/>`,
-  // Schellen: round bell, red band, slot and loop
-  `<circle cx="12" cy="3.2" r="1.6" fill="none" stroke="#8a6416" stroke-width="1.1"/>
-   <circle cx="12" cy="13" r="8.6" fill="#e9b22c"/>
-   <path d="M3.6 11.4h16.8v3.2H3.6z" fill="#c8372d"/>
-   <circle cx="12" cy="13" r="8.6" fill="none" stroke="#8a6416" stroke-width=".8"/>
-   <path d="M12 16.6v4.2" stroke="#5a3b10" stroke-width="1.4" stroke-linecap="round"/>
-   <circle cx="12" cy="18" r="1.3" fill="#5a3b10"/>
-   <path d="M7.4 8.6a6 6 0 0 1 3.2-2.4" stroke="#fbe7a6" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
-  // Rosen: five red petals, golden centre, green tips
-  `<g fill="#3f8a4f"><path d="M12 1.2l1.6 3.4h-3.2z"/><path d="M22.4 8.8l-3 2.2-1-3z"/><path d="M18.6 21.2l-2.7-2.5 2.8-1.6z"/><path d="M5.4 21.2l.1-4.1 2.8 1.6z"/><path d="M1.6 8.8l4-.8-1 3z"/></g>
-   <g fill="#c8372d"><circle cx="12" cy="6.6" r="4.2"/><circle cx="17.4" cy="10.6" r="4.2"/><circle cx="15.4" cy="17" r="4.2"/><circle cx="8.6" cy="17" r="4.2"/><circle cx="6.6" cy="10.6" r="4.2"/></g>
-   <circle cx="12" cy="12.4" r="4.6" fill="#a32b23"/>
-   <circle cx="12" cy="12.4" r="2.6" fill="#f2c94c"/>
-   <g fill="#a87a14"><circle cx="11" cy="11.6" r=".5"/><circle cx="13" cy="11.8" r=".5"/><circle cx="12" cy="13.4" r=".5"/></g>`,
-  // Schilten: heraldic shield, red with a golden band and black rim
-  `<path d="M3.4 3.2h17.2v7.4c0 5.6-3.8 9.4-8.6 11.2-4.8-1.8-8.6-5.6-8.6-11.2z" fill="#c8372d" stroke="#2c2826" stroke-width="1.2" stroke-linejoin="round"/>
-   <path d="M4 8.4h16v4.2H4z" fill="#e9b22c"/>
-   <path d="M12 3.2v18.6" stroke="#2c2826" stroke-width=".9"/>
-   <path d="M3.4 3.2h17.2v7.4c0 5.6-3.8 9.4-8.6 11.2-4.8-1.8-8.6-5.6-8.6-11.2z" fill="none" stroke="#2c2826" stroke-width="1.2" stroke-linejoin="round"/>`,
+  // Eicheln: yellow acorn in a dark green cup
+  `<path d="M12 21v2.2" stroke="#1f5a32" stroke-width="1.4" stroke-linecap="round"/>
+   <path d="M12 1.6c3.7 0 5.7 4.1 5.7 8.6 0 1.2-.2 2.2-.4 3H6.7c-.2-.8-.4-1.8-.4-3 0-4.5 2-8.6 5.7-8.6z" fill="${YEL}" stroke="${INK}" stroke-width=".8"/>
+   <path d="M9.3 4.8c-.8 1.4-1.1 3.1-1.1 4.9" stroke="#fff6c4" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+   <path d="M5.4 12.4h13.2c0 4.8-2.9 8.8-6.6 8.8s-6.6-4-6.6-8.8z" fill="#1f5a32" stroke="${INK}" stroke-width=".8"/>
+   <path d="M6.6 14.6h10.8M7.4 16.8h9.2M8.8 19h6.4" stroke="#4e9a5e" stroke-width=".8"/>`,
+  // Schellen: yellow bell with a red band, knob and slot
+  `<circle cx="12" cy="3" r="1.7" fill="#c8372d" stroke="${INK}" stroke-width=".7"/>
+   <circle cx="12" cy="13.4" r="8.6" fill="${YEL}" stroke="${INK}" stroke-width=".8"/>
+   <path d="M3.7 11.1c5.4 2.3 11.2 2.3 16.6 0 .3 1 .3 2.3.2 3.4-5.6 2.4-11.4 2.4-17 0-.1-1.1-.1-2.4.2-3.4z" fill="#c8372d" stroke="${INK}" stroke-width=".6"/>
+   <path d="M9.6 18.6c1.6.8 3.2.8 4.8 0" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+   <path d="M6.8 8.6a6.4 6.4 0 0 1 3.6-3" stroke="#fff6c4" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
+  // Rosen: five yellow petals, red heart, green sepals
+  `<g fill="#2f7a3f"><path d="M12 .8l1.7 3.6h-3.4z"/><path d="M23 8.6l-3.2 2.3-1-3.2z"/><path d="M19 21.6l-2.9-2.6 3-1.7z"/><path d="M5 21.6l.1-4.3 3 1.7z"/><path d="M1 8.6l4.2-.9-1 3.2z"/></g>
+   <g fill="${YEL}" stroke="#b5302a" stroke-width=".7"><circle cx="12" cy="6.4" r="4.1"/><circle cx="17.6" cy="10.5" r="4.1"/><circle cx="15.5" cy="17.1" r="4.1"/><circle cx="8.5" cy="17.1" r="4.1"/><circle cx="6.4" cy="10.5" r="4.1"/></g>
+   <circle cx="12" cy="12.4" r="4.2" fill="#c8372d" stroke="#8a2019" stroke-width=".6"/>
+   <circle cx="12" cy="12.4" r="1.8" fill="${YEL}"/>`,
+  // Schilten: grey heraldic shield, checked chief and a dark chevron
+  `<defs><clipPath id="schClip"><path d="M3.4 3.2h17.2v7.4c0 5.6-3.8 9.4-8.6 11.2-4.8-1.8-8.6-5.6-8.6-11.2z"/></clipPath></defs>
+   <path d="M3.4 3.2h17.2v7.4c0 5.6-3.8 9.4-8.6 11.2-4.8-1.8-8.6-5.6-8.6-11.2z" fill="#ecebe8"/>
+   <g clip-path="url(#schClip)" fill="#6b6762">
+     <path d="M3.4 3.2h4.3v3h-4.3zM12 3.2h4.3v3H12zM7.7 6.2H12v3H7.7zM16.3 6.2h4.3v3h-4.3z"/>
+     <path d="M2 12.2l10 5.6 10-5.6v3l-10 5.6-10-5.6z"/>
+   </g>
+   <path d="M3.4 9.2h17.2" stroke="${INK}" stroke-width=".7"/>
+   <path d="M3.4 3.2h17.2v7.4c0 5.6-3.8 9.4-8.6 11.2-4.8-1.8-8.6-5.6-8.6-11.2z" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`,
 ];
 
 export const suitIcon = (s, cls = 'si') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[s]}</svg>`;
@@ -47,10 +50,13 @@ const PIPS = {
   3: [[0, 0], [2, 0], [0, 1.33], [2, 1.33], [1, 2], [0, 2.67], [2, 2.67], [0, 4], [2, 4]],
 };
 
+// Banner (the 10): red and blue flag on a diagonal staff, the suit in the middle.
 const BANNER = s => `<svg class="banner" viewBox="0 0 40 56" aria-hidden="true">
-  <path d="M8 4v50" stroke="#6b4420" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M9 6h24l-5 9 5 9H9z" fill="${s === 2 || s === 3 ? '#c8372d' : s === 1 ? '#e9b22c' : '#3f8a4f'}" stroke="#2c2826" stroke-width="1"/>
-  <g transform="translate(13 9) scale(.5)">${ICONS[s]}</g></svg>`;
+  <path d="M15.2 16C10 18.2 6 16.4 2.6 12.4l4.2 12.4-4.2 12.4c5.6-3.4 12.4-4 19.8-3.2z" fill="#c8372d" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M15.2 16c7-1.8 15 1 22 6l-4 8.4 4 9.8c-6.6-3.2-11-5.6-14.8-6.2z" fill="#3a6fb5" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M10 3l20.6 51" stroke="#a8740f" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="10" cy="3" r="1.9" fill="#c8372d" stroke="${INK}" stroke-width=".6"/>
+  <g transform="translate(23 1.5) scale(.6)">${ICONS[s]}</g></svg>`;
 
 function face(c) {
   const s = suit(c);

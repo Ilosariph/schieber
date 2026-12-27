@@ -292,7 +292,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px s
 .card .art .mid { width: calc(var(--w) * 0.3); height: calc(var(--w) * 0.3); }
 .card .court b { font-size: calc(var(--w) * 0.46); line-height: 1; }
 .card .banner { width: calc(var(--w) * 0.48); height: auto; }
-.card.s0 .court b { color: #6b4420; }
+.card.s0 .court b { color: #1f5a32; }
 .card.s1 .court b { color: #a8740f; }
 .card.s2 .court b { color: #c8372d; }
 .card.s3 .court b { color: #2c2826; }
