@@ -290,7 +290,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px s
 .card .art { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2%; }
 .card .art .big { width: calc(var(--w) * 0.6); height: calc(var(--w) * 0.6); }
 .card .art .mid { width: calc(var(--w) * 0.3); height: calc(var(--w) * 0.3); }
-.card .court b { font-size: calc(var(--w) * 0.46); line-height: 1; }
+.card .figure, .card .acefig { width: calc(var(--w) * 0.66); height: auto; margin-top: 6%; }
 .card .banner { width: calc(var(--w) * 0.48); height: auto; }
 .card.s0 .court b { color: #1f5a32; }
 .card.s1 .court b { color: #a8740f; }
@@ -349,13 +349,23 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px s
   display: flex;
   justify-content: center;
   padding: 14px 0 4px;
-  touch-action: manipulation;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
 .hand .card { margin-left: calc(var(--cw) * -0.33); transition: transform 0.15s, box-shadow 0.15s, filter 0.15s; cursor: default; }
 .hand .card:first-child { margin-left: 0; }
-.hand .card:disabled { opacity: 1; }
+.hand .card { touch-action: pan-y; }
+.hand .card.dragging { z-index: 5; transition: none; box-shadow: 0 10px 24px rgba(40, 30, 10, 0.28); cursor: grabbing; }
+.hand .card.meld { box-shadow: 0 0 0 2px #e9b22c, 0 4px 10px rgba(40, 30, 10, 0.14); }
+.hand .card.legal.meld { box-shadow: 0 0 0 2px #e9b22c, 0 6px 14px rgba(40, 30, 10, 0.16); }
+.weis-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem; margin-bottom: 0.2rem; }
+.wb-label { font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 0.85rem; }
+.wb-chip { padding: 0.25rem 0.6rem; font-size: 0.72rem; border-radius: 999px; }
+.wb-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.wb-note { width: 100%; text-align: center; font-size: 0.65rem; color: var(--ink-light); }
+.tag.weis { background: color-mix(in srgb, #e9b22c 30%, transparent); color: var(--ink); }
+.me-line button.small { padding: 0.1rem 0.5rem; font-size: 0.65rem; }
 .hand .card.legal { cursor: pointer; transform: translateY(-8px); box-shadow: 0 0 0 1.5px var(--accent), 0 6px 14px rgba(40, 30, 10, 0.16); }
 .hand .card.legal:hover, .hand .card.legal:focus-visible { transform: translateY(-14px); border-color: var(--accent); }
 .hand .card.nope { filter: grayscale(0.4) brightness(0.82); }

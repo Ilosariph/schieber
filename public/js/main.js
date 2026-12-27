@@ -44,6 +44,25 @@ let aiGame = store.get('sch-game', null); // { level, length, game }
 if (aiGame && !aiGame.game?.hands) aiGame = null;
 let aiTimer = null;
 const dismissed = { hand: -1, over: false }; // modals closed with "View table"
+const weisPick = { key: '', set: new Set() }; // melds ticked for declaring
+const order = { key: '', cards: [], custom: false, ...store.get('sch-order', {}) }; // manual hand order
+let drag = null;
+let suppressClick = 0; // time until which clicks on the hand are swallowed (end of a drag)
+
+// Identifies one hand of one game, so a manual order or Weis choice never leaks into the next.
+function handKey(v) {
+  const g = v.g;
+  if (mode === 'ai') return `ai:${aiGame.id ?? 0}:${g.handNo}`;
+  return `${online.s?.code}:${(v.wins?.[0] ?? 0) + (v.wins?.[1] ?? 0)}:${g.handNo}`;
+}
+
+function orderedHand(g, key) {
+  const sorted = sortHand(g.hand, g.mode);
+  if (order.key !== key || !order.custom) return sorted;
+  const have = new Set(g.hand);
+  const mine = order.cards.filter(c => have.has(c));
+  return [...mine, ...sorted.filter(c => !mine.includes(c))];
+}
 
 const online = createOnline({
   key: 'sch-online',
@@ -208,6 +227,7 @@ function renderGame(v) {
     if (pos === 2) tags.push('<i class="tag partner">partner</i>');
     if (s === g.chooser) tags.push('<i class="tag">leads</i>');
     if (!v.connected[s]) tags.push('<i class="tag off">offline</i>');
+    if (g.weisCall[s] && !g.weisShown && g.phase === 'play') tags.push(`<i class="tag weis">Weis ${g.weisCall[s]}</i>`);
     el.innerHTML = `<div class="who"><span class="nm">${v.bots[s] ? '<i class="bot">⚙</i>' : ''}${esc(v.names[s])}</span>${tags.join('')}</div><div class="fan">${fan}</div>`;
     el.classList.toggle('active', v.phase === 'play' && g.turn === s);
   }
@@ -216,14 +236,14 @@ function renderGame(v) {
   const trick = g.trick;
   const done = trick.length === 4;
   const win = done ? trickWinner(trick, g.mode) : -1;
-  const key = `${g.handNo}:${g.tricks.length}:${trick.length}`;
-  const fresh = key !== lastTrickKey;
+  const tkey = `${g.handNo}:${g.tricks.length}:${trick.length}`;
+  const fresh = tkey !== lastTrickKey;
   $('#trick').innerHTML = trick.map((x, k) => {
     const pos = (x.seat - me + 4) % 4;
     const isNew = fresh && k === trick.length - 1;
     return cardHTML(x.card, { cls: `t-${POS[pos]} ${isNew ? `in-${POS[pos]}` : ''} ${x.seat === win ? 'won' : ''}` });
   }).join('');
-  lastTrickKey = key;
+  lastTrickKey = tkey;
 
   // Events (Weis, Stöck, Match) as toasts, once each
   const evKey = `${mode}:${g.handNo}:${g.tricks.length}:${trick.length}`;
@@ -242,17 +262,33 @@ function renderGame(v) {
       ${g.pushed ? '' : '<button class="push" data-push="1">Schieben <small>let partner choose</small></button>'}`;
   }
 
-  // My hand
+  // Weisen: pick melds to declare; they go out with your first card
+  const key = handKey(v);
+  if (weisPick.key !== key) Object.assign(weisPick, { key, set: new Set() });
+  const opts = v.phase === 'play' && g.phase === 'play' ? g.weisOptions : [];
+  const meld = new Set();
+  opts.forEach((m, i) => { if (weisPick.set.has(i)) m.cards.forEach(c => meld.add(c)); });
+  $('#weisBar').hidden = !opts.length;
+  if (opts.length) {
+    $('#weisBar').innerHTML = `<span class="wb-label">Weisen?</span>${opts.map((m, i) => `<button class="wb-chip ${weisPick.set.has(i) ? 'on' : ''}" data-weis="${i}" aria-pressed="${weisPick.set.has(i)}">${esc(weisLabel(m))} · ${m.points}</button>`).join('')}<span class="wb-note">declared with your first card</span>`;
+  }
+
+  // My hand, in your own order (drag to rearrange)
   const legal = new Set(g.legal);
   const myPlay = v.phase === 'play' && g.phase === 'play' && v.myTurn;
-  $('#hand').innerHTML = sortHand(g.hand, g.mode).map(c =>
-    cardHTML(c, { tag: 'button', cls: myPlay ? (legal.has(c) ? 'legal' : 'nope') : '', attrs: myPlay && legal.has(c) ? '' : 'disabled' }),
-  ).join('');
+  if (!drag?.on) {
+    $('#hand').innerHTML = orderedHand(g, key).map(c => {
+      const ok = myPlay && legal.has(c);
+      const cls = `${myPlay ? (ok ? 'legal' : 'nope') : ''} ${meld.has(c) ? 'meld' : ''}`;
+      return cardHTML(c, { tag: 'button', cls, attrs: ok ? '' : 'aria-disabled="true"' });
+    }).join('');
+  }
   $('#hand').classList.toggle('turn', myPlay);
 
   const myWeis = g.weis[me];
-  const weisNote = g.phase === 'play' && !g.weisShown && myWeis.length ? `Your Weis: ${myWeis.map(m => `${weisLabel(m)} (${m.points})`).join(', ')}` : '';
-  $('#meLine').innerHTML = `<span class="nm">${esc(v.names[me])}</span>${me === g.chooser ? '<i class="tag">leads</i>' : ''}<span class="weis">${esc(weisNote)}</span>`;
+  const weisNote = g.phase === 'play' && !g.weisShown && myWeis.length ? `Weis: ${myWeis.map(m => `${weisLabel(m)} (${m.points})`).join(', ')}` : '';
+  const sortBtn = order.key === key && order.custom ? '<button class="small" id="sortBtn" title="Sort the hand again">sort</button>' : '';
+  $('#meLine').innerHTML = `<span class="nm">${esc(v.names[me])}</span>${me === g.chooser ? '<i class="tag">leads</i>' : ''}<span class="weis">${esc(weisNote)}</span>${sortBtn}`;
   $('#meLine').classList.toggle('active', v.phase === 'play' && g.turn === me);
 
   // Status
@@ -343,6 +379,8 @@ function renderSheet(v) {
 // ── Playing ──
 
 function act(m) {
+  const g = vm().g;
+  if (m.card !== undefined && g.weisOptions.length) m.weis = [...weisPick.set].filter(i => i < g.weisOptions.length);
   if (mode === 'online') return online.move(m);
   if (!applyMove(aiGame.game, 0, m)) return;
   afterLocalMove();
@@ -379,7 +417,7 @@ function newAiGame() {
   clearTimeout(aiTimer);
   settings.aiStarter = (settings.aiStarter + 1) % 4; // first chooser rotates between games
   saveSettings();
-  aiGame = { level: settings.level, length: settings.length, game: newGame(settings.aiStarter, Math.random, LENGTHS[settings.length]) };
+  aiGame = { id: Date.now(), level: settings.level, length: settings.length, game: newGame(settings.aiStarter, Math.random, LENGTHS[settings.length]) };
   mode = 'ai';
   dismissed.hand = -1;
   dismissed.over = false;
@@ -473,7 +511,57 @@ $('#choose').addEventListener('click', e => {
 });
 $('#hand').addEventListener('click', e => {
   const b = e.target.closest('button.card');
-  if (b && !b.disabled) act({ card: Number(b.dataset.c) });
+  if (Date.now() < suppressClick) return;
+  if (b && b.getAttribute('aria-disabled') !== 'true') act({ card: Number(b.dataset.c) });
+});
+
+// Drag a card sideways to move it within the hand; a short tap still plays it.
+const handEl = $('#hand');
+handEl.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button.card');
+  if (!b || e.button !== 0) return;
+  drag = { b, x0: e.clientX, id: e.pointerId, on: false };
+});
+handEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0;
+  if (!drag.on) {
+    if (Math.abs(dx) < 8) return;
+    drag.on = true;
+    drag.b.setPointerCapture(e.pointerId);
+    drag.b.classList.add('dragging');
+  }
+  drag.b.style.transform = `translate(${dx}px, -16px)`;
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (!d.on) return;
+  suppressClick = Date.now() + 250;
+  const others = [...handEl.querySelectorAll('button.card')].filter(b => b !== d.b);
+  const at = others.filter(b => { const r = b.getBoundingClientRect(); return r.left + r.width / 2 < e.clientX; }).length;
+  const cards = others.map(b => Number(b.dataset.c));
+  cards.splice(at, 0, Number(d.b.dataset.c));
+  Object.assign(order, { key: handKey(vm()), cards, custom: true });
+  store.set('sch-order', order);
+  render();
+}
+handEl.addEventListener('pointerup', endDrag);
+handEl.addEventListener('pointercancel', endDrag);
+$('#weisBar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-weis]');
+  if (!b) return;
+  const i = Number(b.dataset.weis);
+  if (weisPick.set.has(i)) weisPick.set.delete(i);
+  else weisPick.set.add(i);
+  render();
+});
+$('#meLine').addEventListener('click', e => {
+  if (!e.target.closest('#sortBtn')) return;
+  order.custom = false;
+  store.set('sch-order', order);
+  render();
 });
 
 $('#actions').addEventListener('click', e => {

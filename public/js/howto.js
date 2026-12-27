@@ -74,7 +74,7 @@ export const pages = [
   },
   {
     title: 'Weis and Stöck',
-    text: 'Melds count automatically and are shown after the first trick: <b>3 in a row 20</b>, 4 → 50, 5 → 100…, <b>four Unders 200</b>, four 9s 150, four Ass/König/Ober/10 100. Only the team with the best single Weis scores. König + Ober of trump = <b>Stöck</b>, 20.',
+    text: 'Before your first card, tick the melds you want to declare (<b>Weisen?</b> above your hand); they are shown after the first trick: <b>3 in a row 20</b>, 4 → 50, 5 → 100…, <b>four Unders 200</b>, four 9s 150, four Ass/König/Ober/10 100. Only the team with the best single Weis scores. König + Ober of trump = <b>Stöck</b>, 20.',
     scene(stage) {
       stage.style.flexDirection = 'column';
       const a = row(stage, [c(1, 1), c(1, 2), c(1, 3), c(1, 4)], 'tut-row');
@@ -89,7 +89,7 @@ export const pages = [
   },
   {
     title: 'Race to the target',
-    text: 'Points add up hand by hand – the first team to reach <b>1000</b> wins. In the <b>2500</b> game Schellen and Schilten count double, Obenabe and Undenufe triple. Tap <b>Tafel</b> during a game for the score sheet. Keys: <kbd>1</kbd>–<kbd>9</kbd> play a card, <kbd>?</kbd> opens this help.',
+    text: 'Points add up hand by hand – the first team to reach <b>1000</b> wins. In the <b>2500</b> game Schellen and Schilten count double, Obenabe and Undenufe triple. Tap <b>Tafel</b> during a game for the score sheet. Drag a card sideways to rearrange your hand. Keys: <kbd>1</kbd>–<kbd>9</kbd> play a card, <kbd>?</kbd> opens this help.',
     scene(stage) {
       stage.style.flexDirection = 'column';
       const ch = chips(stage, ['Eicheln ×1', 'Rosen ×1', 'Schellen ×2', 'Schilten ×2', 'Obenabe ×3', 'Undenufe ×3']);

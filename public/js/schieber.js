@@ -165,7 +165,9 @@ function deal(game, rng) {
     trick: [],
     tricks: [],
     handPts: [0, 0],
-    weis: [[], [], [], []],
+    weis: [[], [], [], []], // declared melds
+    weisAvail: [[], [], [], []], // melds each hand could declare
+    weisCall: [null, null, null, null], // public: best declared points, said with the first card
     weisTeam: -1,
     weisPts: [0, 0],
     weisShown: false,
@@ -222,7 +224,7 @@ function chooseTrump(game, mode) {
   game.phase = 'play';
   game.turn = game.chooser;
   game.leader = game.chooser;
-  game.weis = game.hands.map(h => findWeis(h));
+  game.weisAvail = game.hands.map(h => findWeis(h));
   if (mode < 4) {
     const holder = game.hands.findIndex(h => h.includes(mode * 9 + K) && h.includes(mode * 9 + O));
     game.stoeck = holder;
@@ -235,7 +237,7 @@ function scoreWeis(game) {
   let best = null;
   for (let k = 0; k < 4; k++) {
     const s = (game.chooser + k) % 4;
-    const m = game.weis[s][0];
+    const m = game.weis[s].slice().sort((a, b) => compareMeld(b, a, game.mode))[0];
     if (m && (!best || compareMeld(m, best.m, game.mode) > 0)) best = { s, m };
   }
   if (!best) return false;
@@ -269,6 +271,21 @@ export function applyMove(game, seat, move) {
   if (game.phase !== 'play' || game.turn !== seat) return false;
   const card = move.card;
   if (!Number.isInteger(card) || !legalCards(game, seat).includes(card)) return false;
+
+  // Weisen: declared (optionally) together with your card in the first trick.
+  const firstCard = game.tricks.length === 0 && game.trick.length < 4;
+  let declared = null;
+  if (move.weis !== undefined && firstCard) {
+    const avail = game.weisAvail?.[seat] ?? [];
+    const w = move.weis;
+    if (!Array.isArray(w) || w.length > avail.length || new Set(w).size !== w.length) return false;
+    if (!w.every(i => Number.isInteger(i) && i >= 0 && i < avail.length)) return false;
+    declared = w.map(i => avail[i]);
+  }
+  if (declared?.length) {
+    game.weis[seat] = declared;
+    game.weisCall[seat] = Math.max(...declared.map(m => m.points));
+  }
 
   if (game.trick.length === 4) game.trick = [];
   game.events = [];
@@ -325,6 +342,7 @@ export const turnOf = game => (game.phase === 'trump' || game.phase === 'play' ?
 
 /** What one seat may see: own hand only; others' Weis once shown. */
 export function viewFor(game, seat) {
+  const firstTurn = game.phase === 'play' && game.tricks.length === 0 && !game.trick.some(x => x.seat === seat);
   const shownWeis = game.weis.map((w, s) => (game.weisShown && team(s) === game.weisTeam) || s === seat ? w : []);
   return {
     seat,
@@ -343,6 +361,8 @@ export function viewFor(game, seat) {
     tricks: game.tricks,
     handPts: game.handPts,
     weis: shownWeis,
+    weisOptions: firstTurn ? game.weisAvail[seat] : [],
+    weisCall: game.weisCall,
     weisTeam: game.weisTeam,
     weisShown: game.weisShown,
     weisPts: game.weisPts,
@@ -536,7 +556,7 @@ function simulate(v, hands, first, rng) {
     score: [0, 0], handNo: v.handNo, firstChooser: v.chooser, chooser: v.chooser, pushed: v.pushed, log: [], winner: null,
     hands, mode: v.mode, phase: 'play', turn: v.seat, leader: v.leader,
     trick: v.trick.map(x => ({ ...x })), tricks: v.tricks.map(t => ({ ...t, cards: t.cards.slice() })),
-    handPts: v.handPts.slice(), weis: [[], [], [], []], weisTeam: v.weisTeam, weisPts: [0, 0], weisShown: true,
+    handPts: v.handPts.slice(), weis: [[], [], [], []], weisAvail: [[], [], [], []], weisCall: [null, null, null, null], weisTeam: v.weisTeam, weisPts: [0, 0], weisShown: true,
     stoeck: -1, stoeckPts: [0, 0], events: [],
   };
   if (!applyMove(g, v.seat, { card: first })) return 0;
@@ -571,7 +591,10 @@ export function aiMove(game, seat, level = 'normal', rng = Math.random) {
     return { trump: mode };
   }
   if (v.phase !== 'play' || v.turn !== seat || !v.legal.length) return null;
-  return { card: chooseCard(v, level, rng) };
+  const move = { card: chooseCard(v, level, rng) };
+  // Bots always declare everything they have.
+  if (v.weisOptions.length) move.weis = v.weisOptions.map((_, i) => i);
+  return move;
 }
 
 /** Sort a hand for display: grouped by suit (trumps first), high to low. */

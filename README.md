@@ -6,12 +6,13 @@ A small Node server (no npm dependencies) serves `public/` and runs online table
 
 ## Features
 
-- **Swiss cards** (Eicheln, Schellen, Rosen, Schilten; 6 – Ass), drawn as inline SVG – no images.
-- **Full Schieber rules**: trump suit, Obenabe or Undenufe; *schieben* (push the choice to your partner); follow suit, trump in any time, no undertrumping, the Puur never has to be played; last trick +5, Match 257; Weis (sequences, four of a kind – counted automatically, best team only) and Stöck.
+- **Swiss cards** (Eicheln, Schellen, Rosen, Schilten; 6 – Ass) in the traditional colours, with figures on Under/Ober/König and ornamented Ass cards – all inline SVG, no images.
+- **Full Schieber rules**: trump suit, Obenabe or Undenufe; *schieben* (push the choice to your partner); follow suit, trump in any time, no undertrumping, the Puur never has to be played; last trick +5, Match 257; Weis (sequences, four of a kind – you tick which melds to declare before your first card, best team only) and Stöck.
 - **Two game lengths**: to 1000 with everything ×1, or to 2500 with Schellen/Schilten ×2 and Obenabe/Undenufe ×3.
 - **vs Computer**: you and a bot partner against two bots, Easy / Normal / Hard, record per level, auto-saved to `localStorage`.
   - Easy plays random legal cards, Normal plays heuristics with card counting, Hard runs Monte-Carlo playouts over deals consistent with what it has seen.
 - **Online table** for up to four players: create a table and share the 4-letter code or invite link, or *Quick match*. The host picks length and bot level, players can switch seats to choose partners, and *Start* fills empty seats with bots. Late joiners take over a bot seat, a player who leaves is replaced by a bot, a disconnected player's turns are played by a bot after 15 s. Reloading rejoins the same seat.
+- Drag cards sideways to rearrange your hand (*sort* restores the default order).
 - Score sheet (*Tafel*), hand summaries, animated how-to-play, light/dark theme, keyboard: `1`–`9` play a card, `?` help.
 
 ## Run

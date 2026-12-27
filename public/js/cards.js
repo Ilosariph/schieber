@@ -58,6 +58,60 @@ const BANNER = s => `<svg class="banner" viewBox="0 0 40 56" aria-hidden="true">
   <circle cx="10" cy="3" r="1.9" fill="#c8372d" stroke="${INK}" stroke-width=".6"/>
   <g transform="translate(23 1.5) scale(.6)">${ICONS[s]}</g></svg>`;
 
+// Court figures (own simple drawings): two-tone costume per suit, hat by rank,
+// the suit symbol held low (Under), raised (Ober) or at the chest (König).
+const COSTUME = [['#c8372d', '#3a6fb5'], ['#3a6fb5', '#e9b22c'], ['#e9b22c', '#c8372d'], ['#3a6fb5', '#c8372d']];
+const LABEL = { 5: 'UNDER', 6: 'OBER', 7: 'KÖNIG' };
+
+function figure(s, r) {
+  const [a, b] = COSTUME[s];
+  const icon = (x, y, k = 0.5) => `<g transform="translate(${x} ${y}) scale(${k})">${ICONS[s]}</g>`;
+  const hat = {
+    5: `<path d="M14.6 14.4c0-4.4 2.6-6.8 5.4-6.8s5.4 2.4 5.4 6.8z" fill="${a}" stroke="${INK}" stroke-width=".6"/>
+        <path d="M24 9.6c2.6-3.6 6-4.2 8.6-3-3.2.4-5.6 2.4-7.6 4.6z" fill="#2f7a3f" stroke="${INK}" stroke-width=".5"/>`,
+    6: `<path d="M16 13.6h8l-1.2-8.4h-5.6z" fill="${b}" stroke="${INK}" stroke-width=".6"/>
+        <path d="M13.6 12.8h12.8v2H13.6z" fill="${INK}"/>`,
+    7: `<path d="M15 14l-.8-7 3 3.2 2.8-4.8 2.8 4.8 3-3.2-.8 7z" fill="#e9b22c" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/>
+        <circle cx="20" cy="9.6" r=".9" fill="#c8372d"/>`,
+  }[r];
+  const beard = r === 7 ? `<path d="M15.8 18.6c.6 5 7.8 5 8.4 0-1.4 1.6-7 1.6-8.4 0z" fill="#8a5a2b"/>` : '';
+  const arms = {
+    5: `<path d="M14.2 25L9.4 36.6" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/><path d="M25.8 25l3 8.4-3.4 2.4" stroke="${a}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>${icon(2.4, 34.6)}`,
+    6: `<path d="M25.8 25l4.6-11.4" stroke="${a}" stroke-width="3.4" stroke-linecap="round"/><path d="M14.2 25l-2.6 9" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/>${icon(25.2, 0.6)}`,
+    7: `<path d="M10.6 17.6l4.4 26" stroke="#a8740f" stroke-width="1.6" stroke-linecap="round"/><circle cx="10.6" cy="17" r="1.6" fill="#e9b22c" stroke="${INK}" stroke-width=".5"/><path d="M14.2 25l-1.4 7" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/><path d="M25.8 25l1.6 5.6-2.6 1.4" stroke="${a}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>${icon(23.4, 24.6)}`,
+  }[r];
+  return `<svg class="figure" viewBox="0 0 40 62" aria-hidden="true">
+    <text x="20" y="61" text-anchor="middle" font-size="4.4" font-family="Georgia,serif" font-weight="700" fill="${INK}" letter-spacing=".3">${LABEL[r]}</text>
+    <path d="M15.2 43h4.6v11.6h-4.6z" fill="${a}" stroke="${INK}" stroke-width=".5"/>
+    <path d="M20.2 43h4.6v11.6h-4.6z" fill="${b}" stroke="${INK}" stroke-width=".5"/>
+    <path d="M13.4 54.4h6.4v2.2h-7.2zM20.2 54.4h6.4l.8 2.2h-7.2z" fill="${INK}"/>
+    <path d="M13.4 23.4h13.2l3.2 21.2H10.2z" fill="${b}" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/>
+    <path d="M20 23.4h6.6l3.2 21.2H20z" fill="${a}"/>
+    <path d="M13.4 23.4h13.2l3.2 21.2H10.2z" fill="none" stroke="${INK}" stroke-width=".6" stroke-linejoin="round"/>
+    <path d="M11.8 34.4h16.4v2.2H11.8z" fill="#a8740f" stroke="${INK}" stroke-width=".4"/>
+    ${arms}
+    <path d="M17.6 21.4h4.8v2.6h-4.8z" fill="#f1c9a5"/>
+    <path d="M15.4 23.2c1.8 2.2 7.4 2.2 9.2 0" stroke="#fffdf8" stroke-width="1.2" fill="none"/>
+    <circle cx="20" cy="17.6" r="4.8" fill="#f1c9a5" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="18.3" cy="17" r=".55" fill="${INK}"/><circle cx="21.7" cy="17" r=".55" fill="${INK}"/>
+    <path d="M18.6 19.6c.9.6 1.9.6 2.8 0" stroke="#a3524a" stroke-width=".6" fill="none" stroke-linecap="round"/>
+    ${beard}${hat}
+  </svg>`;
+}
+
+// Ass: two symbols joined by a red/blue ribbon (Schellen, Schilten) or a green vine.
+function ace(s) {
+  const icon = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${ICONS[s]}</g>`;
+  const vine = s === 0 || s === 2;
+  const band = vine
+    ? `<path d="M20 15c-6 6 6 10 0 16s6 10 0 16" stroke="#2f7a3f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+       <path d="M17.6 21.4c-3.4-.6-5-2.6-5-4.6 2.4 0 4.4 1.8 5 4.6zM22.4 27c3.4-.6 5-2.6 5-4.6-2.4 0-4.4 1.8-5 4.6zM17.6 37.4c-3.4-.6-5-2.6-5-4.6 2.4 0 4.4 1.8 5 4.6zM22.4 43c3.4-.6 5-2.6 5-4.6-2.4 0-4.4 1.8-5 4.6z" fill="#3f8a4f"/>`
+    : `<path d="M8 24c8-4 16 4 24 0v8c-8 4-16-4-24 0z" fill="#3a6fb5" stroke="${INK}" stroke-width=".6"/>
+       <path d="M8 24c8-4 16 4 24 0v3.4c-8 4-16-4-24 0z" fill="#c8372d"/>
+       <path d="M8 24c8-4 16 4 24 0v8c-8 4-16-4-24 0z" fill="none" stroke="${INK}" stroke-width=".6"/>`;
+  return `<svg class="acefig" viewBox="0 0 40 62" aria-hidden="true">${band}${icon(9, 0, 0.92)}${icon(9, 40, 0.92)}</svg>`;
+}
+
 function face(c) {
   const s = suit(c);
   const r = rank(c);
@@ -65,8 +119,8 @@ function face(c) {
     return `<span class="pips">${PIPS[r].map(([x, y]) => `<i style="left:${x * 50}%;top:${y * 25}%">${suitIcon(s)}</i>`).join('')}</span>`;
   }
   if (r === 4) return `<span class="art">${BANNER(s)}</span>`;
-  if (r === 8) return `<span class="art ace">${suitIcon(s, 'si big')}</span>`;
-  return `<span class="art court"><b>${RANKS[r]}</b>${suitIcon(s, 'si mid')}</span>`;
+  if (r === 8) return `<span class="art ace">${ace(s)}</span>`;
+  return `<span class="art court">${figure(s, r)}</span>`;
 }
 
 export const cardLabel = c => `${SUITS[suit(c)]} ${['6', '7', '8', '9', 'Banner', 'Under', 'Ober', 'König', 'Ass'][rank(c)]}`;

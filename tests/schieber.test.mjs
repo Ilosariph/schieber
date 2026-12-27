@@ -98,6 +98,37 @@ test('a full hand adds up to 157 (257 with a match) plus weis and stöck', () =>
   }
 });
 
+test('weis counts only when declared with the first card', () => {
+  // Find a deal where the chooser holds a meld.
+  for (let seed = 1; seed < 200; seed++) {
+    const g = newGame(0, mulberry32(seed));
+    applyMove(g, 0, { trump: 4 });
+    const opts = viewFor(g, 0).weisOptions;
+    if (!opts.length) continue;
+    const card = viewFor(g, 0).legal[0];
+    assert.equal(applyMove(g, 0, { card, weis: [opts.length] }), false, 'index out of range');
+    assert.equal(applyMove(g, 0, { card, weis: [0, 0] }), false, 'duplicate');
+    assert.equal(applyMove(g, 0, { card, weis: 'all' }), false);
+    assert.ok(applyMove(g, 0, { card, weis: [0] }));
+    assert.equal(viewFor(g, 1).weisCall[0], opts[0].points);
+    assert.deepEqual(viewFor(g, 1).weis[0], [], 'cards hidden until the trick is done');
+    assert.deepEqual(viewFor(g, 0).weisOptions, [], 'no second chance');
+    for (let s = 1; s < 4; s++) applyMove(g, s, { card: viewFor(g, s).legal[0] }); // no weis from others
+    assert.equal(g.weisTeam, 0);
+    assert.equal(g.weisPts[0], opts[0].points);
+    return;
+  }
+  assert.fail('no deal with a weis');
+});
+
+test('undeclared weis scores nothing', () => {
+  const g = newGame(0, mulberry32(4));
+  applyMove(g, 0, { trump: 4 });
+  for (let s = 0; s < 4; s++) applyMove(g, s, { card: viewFor(g, s).legal[0] });
+  assert.equal(g.weisTeam, -1);
+  assert.deepEqual(g.weisPts, [0, 0]);
+});
+
 test('views hide other hands and unrevealed weis', () => {
   const g = newGame(0, mulberry32(9));
   const v = viewFor(g, 2);
