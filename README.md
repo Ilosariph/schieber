@@ -14,6 +14,7 @@ A small Node server (no npm dependencies) serves `public/` and runs online table
 - **Online table** for up to four players: create a table and share the 4-letter code or invite link, or *Quick match*. The host picks length and bot level, players can switch seats to choose partners, and *Start* fills empty seats with bots. Late joiners take over a bot seat, a player who leaves is replaced by a bot, a disconnected player's turns are played by a bot after 15 s. Reloading rejoins the same seat.
 - Drag cards sideways to rearrange your hand (*sort* restores the default order).
 - Score sheet (*Tafel*), hand summaries, animated how-to-play, light/dark theme, keyboard: `1`–`9` play a card, `?` help.
+- English and German (Swiss spelling): follows the browser language, with an EN/DE toggle in the top bar.
 
 ## Run
 
@@ -47,6 +48,7 @@ npm test                       # rules, scoring, bot strength, rooms and end-to-
 | `public/js/online.js` | WebSocket client: connect, reconnect, seat tokens, invite links |
 | `public/js/main.js` | Menu, lobby, table and game flow |
 | `public/js/tutorial.js`, `howto.js` | Animated how-to-play (shared module + this game's pages) |
+| `public/js/i18n.js`, `public/js/de.js` | English/German UI: shared translation helper + this game's German strings |
 | `server/rooms.js` | Online table state, seats, bots, validation |
 | `server/server.js` | Static file server, WebSocket message handling, room cleanup |
 | `server/ws.js` | Minimal WebSocket implementation |

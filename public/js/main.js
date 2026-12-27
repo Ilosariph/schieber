@@ -1,10 +1,12 @@
 import {
-  aiMove, applyMove, LENGTHS, LEVELS, MODES, multiplier, newGame, nextHand, outcome, sortHand, team, trickWinner, turnOf, viewFor, weisLabel,
+  aiMove, applyMove, LENGTHS, LEVELS, MODES, multiplier, newGame, nextHand, outcome, sortHand, team, trickWinner, turnOf, viewFor,
+  weisLabel as weisLabelEn,
 } from './schieber.js';
 import { backHTML, cardHTML, modeIcon } from './cards.js';
 import { CODE_LEN, cleanCode, createOnline } from './online.js';
 import { pages as howtoPages } from './howto.js';
 import { createTutorial } from './tutorial.js';
+import { t } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 const store = {
@@ -13,11 +15,12 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
 };
 const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
-const LEVEL_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const LENGTH_NAME = { short: 'to 1000', classic: 'to 2500' };
+const LEVEL_NAME = { easy: t('Easy'), normal: t('Normal'), hard: t('Hard') };
+const LENGTH_NAME = { short: t('to {n}', { n: 1000 }), classic: t('to {n}', { n: 2500 }) };
+const weisLabel = m => (m.kind === 'four' ? weisLabelEn(m) : t('{n} in a row', { n: m.len }));
 const BOT_DELAY = 750;
 const TRICK_DELAY = 1400;
-const AI_NAMES = ['You', 'Ruedi', 'Vreni', 'Hans']; // seat 2 is your partner
+const AI_NAMES = [t('You'), 'Ruedi', 'Vreni', 'Hans']; // seat 2 is your partner
 const POS = ['bottom', 'right', 'top', 'left'];
 
 // ── Dark mode (defaults to the system setting) ──
@@ -75,8 +78,8 @@ const online = createOnline({
     if (!online.s && mode === 'online') mode = null;
     render();
   },
-  onError: msg => showOnlineError(msg),
-  onToast: msg => toast(msg),
+  onError: msg => showOnlineError(t(msg)),
+  onToast: msg => toast(t(msg)),
 });
 
 // ── View model: the local game or the latest server snapshot, drawn the same way ──
@@ -106,7 +109,7 @@ function vm() {
     phase: res === null ? 'play' : 'over',
     g: viewFor(game, 0),
     me: 0,
-    names: [settings.name || 'You', ...AI_NAMES.slice(1)],
+    names: [settings.name || t('You'), ...AI_NAMES.slice(1)],
     bots: [false, true, true, true],
     connected: [true, true, true, true],
     ready: [false, true, true, true],
@@ -125,7 +128,7 @@ function render() {
   if (!mode) return renderMenu();
   const v = vm();
   $('#modeBadge').hidden = false;
-  $('#modeBadge').textContent = mode === 'online' ? `online${online.s?.code ? ` · ${online.s.code}` : ''}` : `${LEVEL_NAME[aiGame.level]} bots`;
+  $('#modeBadge').textContent = mode === 'online' ? `online${online.s?.code ? ` · ${online.s.code}` : ''}` : t('{level} bots', { level: LEVEL_NAME[aiGame.level] });
   if (v.phase === 'lobby' || v.phase === 'connecting') return renderLobby(v);
   $('#game').hidden = false;
   document.body.dataset.phase = 'game';
@@ -142,7 +145,7 @@ function seg(sel, attr, value) {
 
 function recordText(level) {
   const r = store.get('sch-stats', {})[level];
-  return r ? `Record with ${LEVEL_NAME[level]} bots: ${r.w}W – ${r.l}L` : `No games with ${LEVEL_NAME[level]} bots yet.`;
+  return r ? t('Record with {level} bots: {w}W – {l}L', { level: LEVEL_NAME[level], w: r.w, l: r.l }) : t('No games with {level} bots yet.', { level: LEVEL_NAME[level] });
 }
 
 function renderMenu() {
@@ -154,11 +157,11 @@ function renderMenu() {
   if (document.activeElement !== $('#nameInput')) $('#nameInput').value = settings.name;
   $('#record').textContent = recordText(settings.level);
   const resume = [];
-  if (aiGame && outcome(aiGame.game) === null) resume.push(`<button class="btn-accent wide" data-resume="ai">Continue vs Computer (${LEVEL_NAME[aiGame.level]}, ${LENGTH_NAME[aiGame.length]})</button>`);
-  if (online.s) resume.push(`<button class="btn-accent wide" data-resume="online">Back to online table${online.s.code ? ` · ${online.s.code}` : ''}</button>`);
+  if (aiGame && outcome(aiGame.game) === null) resume.push(`<button class="btn-accent wide" data-resume="ai">${t('Continue vs Computer ({level})', { level: `${LEVEL_NAME[aiGame.level]}, ${LENGTH_NAME[aiGame.length]}` })}</button>`);
+  if (online.s) resume.push(`<button class="btn-accent wide" data-resume="online">${t('Back to online table')}${online.s.code ? ` · ${online.s.code}` : ''}</button>`);
   else {
     const saved = online.saved();
-    if (saved) resume.push(`<button class="wide" data-resume="rejoin">Rejoin table ${esc(saved.code)}</button>`);
+    if (saved) resume.push(`<button class="wide" data-resume="rejoin">${t('Rejoin table {code}', { code: esc(saved.code) })}</button>`);
   }
   $('#resume').innerHTML = resume.join('');
 }
@@ -170,28 +173,28 @@ function renderLobby(v) {
   const os = online.s;
   $('#lobbyCode').textContent = os?.code ?? '…';
   if (!s) {
-    $('#lobbyHint').textContent = os?.retry > 0 ? 'Cannot reach the server. Retrying…' : 'Connecting…';
+    $('#lobbyHint').textContent = os?.retry > 0 ? t('Cannot reach the server. Retrying…') : t('Connecting…');
     $('#seats').innerHTML = '';
     $('#hostPanel').hidden = true;
     $('#lobbyWait').textContent = '';
     return;
   }
-  $('#lobbyHint').textContent = os && !os.connected ? 'Connection lost. Reconnecting…' : 'Share the code or link. Partners sit opposite each other – tap a free seat to move.';
+  $('#lobbyHint').textContent = os && !os.connected ? t('Connection lost. Reconnecting…') : t('Share the code or link. Partners sit opposite each other – tap a free seat to move.');
   // Seats in table order around a cross: top 2, left 3, right 1, bottom 0 (absolute seats).
   $('#seats').innerHTML = [2, 3, 1, 0].map(i => {
     const p = s.players[i];
     const cls = `lseat l${i} t${team(i)} ${i === s.seat ? 'me' : ''}`;
-    const teamName = team(i) === 0 ? 'Team A' : 'Team B';
-    if (!p) return `<button class="${cls} empty" data-sit="${i}"><small>${teamName}</small><span>Free seat</span><em>bot if empty</em></button>`;
-    return `<div class="${cls}"><small>${teamName}</small><span>${esc(p.name)}${i === s.seat ? ' (you)' : ''}</span><em>${i === s.host ? 'host' : p.connected ? 'ready' : 'offline'}</em></div>`;
+    const teamName = team(i) === 0 ? t('Team A') : t('Team B');
+    if (!p) return `<button class="${cls} empty" data-sit="${i}"><small>${teamName}</small><span>${t('Free seat')}</span><em>${t('bot if empty')}</em></button>`;
+    return `<div class="${cls}"><small>${teamName}</small><span>${esc(p.name)}${i === s.seat ? ` ${t('(you)')}` : ''}</span><em>${i === s.host ? t('host') : p.connected ? t('ready') : t('offline')}</em></div>`;
   }).join('');
   const isHost = s.host === s.seat;
   $('#hostPanel').hidden = !isHost;
   seg('#lobbyLength', 'length', s.length);
   seg('#lobbyLevel', 'level', s.level);
   const free = s.players.filter(p => !p).length;
-  $('#startBtn').textContent = free ? `Start · ${free} bot${free > 1 ? 's' : ''}` : 'Start';
-  $('#lobbyWait').textContent = isHost ? `Game ${LENGTH_NAME[s.length]}. Starts by itself when four players are seated.` : `Waiting for ${esc(s.players[s.host]?.name ?? 'the host')} to start · ${LENGTH_NAME[s.length]}, ${LEVEL_NAME[s.level]} bots`;
+  $('#startBtn').textContent = free ? `${t('Start')} · ${free > 1 ? t('{n} bots', { n: free }) : t('1 bot')}` : t('Start');
+  $('#lobbyWait').textContent = isHost ? t('Game {length}. Starts by itself when four players are seated.', { length: LENGTH_NAME[s.length] }) : `${t('Waiting for {name} to start', { name: esc(s.players[s.host]?.name ?? t('the host')) })} · ${LENGTH_NAME[s.length]}, ${t('{level} bots', { level: LEVEL_NAME[s.level] })}`;
 }
 
 let lastTrickKey = '';
@@ -203,18 +206,18 @@ function renderGame(v) {
   const us = team(me);
   const os = online.s;
   const offline = mode === 'online' && os && !os.connected;
-  const name = s => (s === me ? 'You' : v.names[s]);
+  const name = s => (s === me ? t('You') : v.names[s]);
 
   $('#scoreUs').textContent = g.score[us];
   $('#scoreThem').textContent = g.score[1 - us];
-  const wins = v.wins && v.wins[0] + v.wins[1] ? ` · games ${v.wins[0]}–${v.wins[1]}` : '';
-  $('#targetLine').innerHTML = `to ${g.opts.target}${g.opts.classic ? ' · ×1 ×2 ×3' : ''} · hand ${g.handNo + 1}${wins} <button class="small" id="sheetBtn">Tafel</button>`;
+  const wins = v.wins && v.wins[0] + v.wins[1] ? ` · ${t('games')} ${v.wins[0]}–${v.wins[1]}` : '';
+  $('#targetLine').innerHTML = `${t('to {n}', { n: g.opts.target })}${g.opts.classic ? ' · ×1 ×2 ×3' : ''} · ${t('hand {n}', { n: g.handNo + 1 })}${wins} <button class="small" id="sheetBtn">Tafel</button>`;
 
   const tb = $('#trumpBox');
-  if (g.mode === null) tb.innerHTML = `<span class="tb-none">${g.pushed ? `pushed → ${esc(name((g.chooser + 2) % 4))}` : `${esc(name(g.chooser))} ${g.chooser === me ? 'choose' : 'chooses'}`}</span>`;
+  if (g.mode === null) tb.innerHTML = `<span class="tb-none">${g.pushed ? `${t('pushed')} → ${esc(name((g.chooser + 2) % 4))}` : g.chooser === me ? t('you choose') : t('{name} chooses', { name: esc(name(g.chooser)) })}</span>`;
   else {
     const m = multiplier(g.mode, g.opts.classic);
-    tb.innerHTML = `${modeIcon(g.mode, 'si tb-icon')}<span><b>${MODES[g.mode]}</b>${m > 1 ? ` ×${m}` : ''}<small>${g.pushed ? `${esc(name((g.chooser + 2) % 4))} (pushed)` : esc(name(g.chooser))}</small></span>`;
+    tb.innerHTML = `${modeIcon(g.mode, 'si tb-icon')}<span><b>${MODES[g.mode]}</b>${m > 1 ? ` ×${m}` : ''}<small>${g.pushed ? `${esc(name((g.chooser + 2) % 4))} (${t('pushed')})` : esc(name(g.chooser))}</small></span>`;
   }
 
   // Other seats
@@ -224,9 +227,9 @@ function renderGame(v) {
     const n = g.handSizes[s];
     const fan = Array.from({ length: n }, () => backHTML('mini')).join('');
     const tags = [];
-    if (pos === 2) tags.push('<i class="tag partner">partner</i>');
-    if (s === g.chooser) tags.push('<i class="tag">leads</i>');
-    if (!v.connected[s]) tags.push('<i class="tag off">offline</i>');
+    if (pos === 2) tags.push(`<i class="tag partner">${t('partner')}</i>`);
+    if (s === g.chooser) tags.push(`<i class="tag">${t('leads')}</i>`);
+    if (!v.connected[s]) tags.push(`<i class="tag off">${t('offline')}</i>`);
     if (g.weisCall[s] && !g.weisShown && g.phase === 'play') tags.push(`<i class="tag weis">Weis ${g.weisCall[s]}</i>`);
     el.innerHTML = `<div class="who"><span class="nm">${v.bots[s] ? '<i class="bot">⚙</i>' : ''}${esc(v.names[s])}</span>${tags.join('')}</div><div class="fan">${fan}</div>`;
     el.classList.toggle('active', v.phase === 'play' && g.turn === s);
@@ -257,9 +260,9 @@ function renderGame(v) {
   const choosing = v.phase === 'play' && g.phase === 'trump' && v.myTurn;
   choose.hidden = !choosing;
   if (choosing) {
-    choose.innerHTML = `<div class="choose-title">${g.pushed ? 'Your partner pushed – you choose' : 'Choose trump'}</div>
+    choose.innerHTML = `<div class="choose-title">${g.pushed ? t('Your partner pushed – you choose') : t('Choose trump')}</div>
       <div class="modes">${MODES.map((m, i) => `<button data-trump="${i}">${modeIcon(i)}<span>${m}${g.opts.classic && multiplier(i, true) > 1 ? ` <small>×${multiplier(i, true)}</small>` : ''}</span></button>`).join('')}</div>
-      ${g.pushed ? '' : '<button class="push" data-push="1">Schieben <small>let partner choose</small></button>'}`;
+      ${g.pushed ? '' : `<button class="push" data-push="1">Schieben <small>${t('let partner choose')}</small></button>`}`;
   }
 
   // Weisen: pick melds to declare; they go out with your first card
@@ -270,7 +273,7 @@ function renderGame(v) {
   opts.forEach((m, i) => { if (weisPick.set.has(i)) m.cards.forEach(c => meld.add(c)); });
   $('#weisBar').hidden = !opts.length;
   if (opts.length) {
-    $('#weisBar').innerHTML = `<span class="wb-label">Weisen?</span>${opts.map((m, i) => `<button class="wb-chip ${weisPick.set.has(i) ? 'on' : ''}" data-weis="${i}" aria-pressed="${weisPick.set.has(i)}">${esc(weisLabel(m))} · ${m.points}</button>`).join('')}<span class="wb-note">declared with your first card</span>`;
+    $('#weisBar').innerHTML = `<span class="wb-label">${t('Weisen?')}</span>${opts.map((m, i) => `<button class="wb-chip ${weisPick.set.has(i) ? 'on' : ''}" data-weis="${i}" aria-pressed="${weisPick.set.has(i)}">${esc(weisLabel(m))} · ${m.points}</button>`).join('')}<span class="wb-note">${t('declared with your first card')}</span>`;
   }
 
   // My hand, in your own order (drag to rearrange)
@@ -287,31 +290,31 @@ function renderGame(v) {
 
   const myWeis = g.weis[me];
   const weisNote = g.phase === 'play' && !g.weisShown && myWeis.length ? `Weis: ${myWeis.map(m => `${weisLabel(m)} (${m.points})`).join(', ')}` : '';
-  const sortBtn = order.key === key && order.custom ? '<button class="small" id="sortBtn" title="Sort the hand again">sort</button>' : '';
-  $('#meLine').innerHTML = `<span class="nm">${esc(v.names[me])}</span>${me === g.chooser ? '<i class="tag">leads</i>' : ''}<span class="weis">${esc(weisNote)}</span>${sortBtn}`;
+  const sortBtn = order.key === key && order.custom ? `<button class="small" id="sortBtn" title="${t('Sort the hand again')}">${t('sort')}</button>` : '';
+  $('#meLine').innerHTML = `<span class="nm">${esc(v.names[me])}</span>${me === g.chooser ? `<i class="tag">${t('leads')}</i>` : ''}<span class="weis">${esc(weisNote)}</span>${sortBtn}`;
   $('#meLine').classList.toggle('active', v.phase === 'play' && g.turn === me);
 
   // Status
   let text = '';
-  if (v.phase === 'over') text = v.winner === 'me' ? 'Your team wins!' : 'The other team wins.';
-  else if (g.phase === 'scored') text = 'Hand over.';
-  else if (g.phase === 'trump') text = v.myTurn ? (g.pushed ? 'Your partner pushed. Pick trump.' : 'Pick trump, or push to your partner.') : `${esc(v.names[g.turn])} is choosing trump…`;
-  else if (v.myTurn) text = done || !trick.length ? 'Your lead' : 'Your turn';
-  else if (!v.connected[g.turn]) text = `${esc(v.names[g.turn])} is offline – a bot plays soon…`;
-  else text = `${esc(v.names[g.turn])} to play…`;
-  if (offline) text = 'Connection lost. Reconnecting…';
+  if (v.phase === 'over') text = v.winner === 'me' ? t('Your team wins!') : t('The other team wins.');
+  else if (g.phase === 'scored') text = t('Hand over.');
+  else if (g.phase === 'trump') text = v.myTurn ? (g.pushed ? t('Your partner pushed. Pick trump.') : t('Pick trump, or push to your partner.')) : t('{name} is choosing trump…', { name: esc(v.names[g.turn]) });
+  else if (v.myTurn) text = done || !trick.length ? t('Your lead') : t('Your turn');
+  else if (!v.connected[g.turn]) text = t('{name} is offline – a bot plays soon…', { name: esc(v.names[g.turn]) });
+  else text = t('{name} to play…', { name: esc(v.names[g.turn]) });
+  if (offline) text = t('Connection lost. Reconnecting…');
   $('#status').textContent = text;
 
   // Actions
   const acts = [];
-  if (offline) acts.push('<button data-act="reconnect" class="btn-accent">Reconnect</button>');
-  if (mode === 'ai' && v.phase === 'over') acts.push('<button data-act="again" class="btn-accent">New game</button>');
+  if (offline) acts.push(`<button data-act="reconnect" class="btn-accent">${t('Reconnect')}</button>`);
+  if (mode === 'ai' && v.phase === 'over') acts.push('<button data-act="again" class="btn-accent">' + t('New game') + '</button>');
   if (mode === 'online' && v.phase === 'over') {
     const meReady = online.s.state.players[me].rematch;
-    acts.push(`<button data-act="rematch" class="btn-accent" ${meReady ? 'disabled' : ''}>${meReady ? 'Waiting for others…' : 'New game'}</button>`);
+    acts.push(`<button data-act="rematch" class="btn-accent" ${meReady ? 'disabled' : ''}>${meReady ? t('Waiting for others…') : t('New game')}</button>`);
   }
-  if (g.phase === 'scored' && v.phase === 'play' && dismissed.hand === g.handNo) acts.push('<button data-act="summary" class="btn-accent">Hand summary</button>');
-  acts.push(`<button data-act="${mode === 'online' ? 'leave' : 'menu'}">${mode === 'online' ? 'Leave table' : 'Menu'}</button>`);
+  if (g.phase === 'scored' && v.phase === 'play' && dismissed.hand === g.handNo) acts.push(`<button data-act="summary" class="btn-accent">${t('Hand summary')}</button>`);
+  acts.push(`<button data-act="${mode === 'online' ? 'leave' : 'menu'}">${mode === 'online' ? t('Leave table') : t('Menu')}</button>`);
   $('#actions').innerHTML = acts.join('');
 
   // Hand summary
@@ -322,10 +325,10 @@ function renderGame(v) {
   const showOver = v.phase === 'over' && !dismissed.over;
   $('#overModal').hidden = !showOver;
   if (showOver) {
-    $('#overTitle').textContent = v.winner === 'me' ? 'You win!' : 'You lose';
+    $('#overTitle').textContent = v.winner === 'me' ? t('You win!') : t('You lose');
     $('#overTitle').className = `modal-title ${v.winner === 'me' ? 'won' : 'lost'}`;
-    $('#overSub').innerHTML = `${g.score[us]} – ${g.score[1 - us]}${v.wins ? `<br>Games ${v.wins[0]} – ${v.wins[1]}` : ''}`;
-    $('#againBtn').textContent = mode === 'online' ? (online.s.state.players[me].rematch ? 'Waiting…' : 'New game') : 'Play again';
+    $('#overSub').innerHTML = `${g.score[us]} – ${g.score[1 - us]}${v.wins ? `<br>${t('Games')} ${v.wins[0]} – ${v.wins[1]}` : ''}`;
+    $('#againBtn').textContent = mode === 'online' ? (online.s.state.players[me].rematch ? t('Waiting…') : t('New game')) : t('Play again');
     $('#againBtn').disabled = mode === 'online' && online.s.state.players[me].rematch;
   }
   if (!$('#sheetModal').hidden) renderSheet(v);
@@ -334,14 +337,14 @@ function renderGame(v) {
 function announce(e, v) {
   const g = v.g;
   const us = team(v.me);
-  const side = t => (t === us ? 'Us' : 'Them');
+  const side = tm => (tm === us ? t('Us') : t('Them'));
   const mult = multiplier(g.mode, g.opts.classic);
   const x = mult > 1 ? ` ×${mult}` : '';
   if (e.kind === 'weis') {
     const melds = [...g.weis[e.team], ...g.weis[e.team + 2]];
     toast(`Weis · ${side(e.team)} +${e.points}${x}: ${melds.map(weisLabel).join(', ')}`);
-  } else if (e.kind === 'stoeck') toast(`Stöck! ${e.seat === v.me ? 'You' : v.names[e.seat]} +20${x}`);
-  else if (e.kind === 'match') toast(`Match! ${side(e.team)} took every trick`);
+  } else if (e.kind === 'stoeck') toast(`Stöck! ${e.seat === v.me ? t('You') : v.names[e.seat]} +20${x}`);
+  else if (e.kind === 'match') toast(`Match! ${t('{side} took every trick', { side: side(e.team) })}`);
 }
 
 function renderHandSummary(v) {
@@ -354,14 +357,14 @@ function renderHandSummary(v) {
   const [wu, wt] = pick(l.weis);
   const [su, st] = pick(l.stoeck);
   const [au, at] = pick(l.total);
-  $('#handTitle').textContent = l.match === us ? 'Match!' : l.match === 1 - us ? 'Matched…' : au > at ? 'Good hand' : au < at ? 'Their hand' : 'Even hand';
+  $('#handTitle').textContent = l.match === us ? 'Match!' : l.match === 1 - us ? t('Matched…') : au > at ? t('Good hand') : au < at ? t('Their hand') : t('Even hand');
   $('#handTitle').className = `modal-title ${au > at ? 'won' : ''}`;
-  $('#handSub').innerHTML = `${modeIcon(l.mode, 'si inl')} ${MODES[l.mode]}${l.mult > 1 ? ` ×${l.mult}` : ''} · ${esc(l.chooser === v.me ? 'you' : v.names[l.chooser])}${l.pushed ? ' pushed' : ' chose'}`;
-  $('#handTable').innerHTML = `<tr><th></th><td>Us</td><td>Them</td></tr>${row('Tricks', tu, tt)}${wu || wt ? row('Weis', wu, wt) : ''}${su || st ? row('Stöck', su, st) : ''}${l.mult > 1 ? row(`× ${l.mult}`, au, at) : ''}<tr class="sum"><th>Total</th><td>${g.score[us]}</td><td>${g.score[1 - us]}</td></tr>`;
+  $('#handSub').innerHTML = `${modeIcon(l.mode, 'si inl')} ${MODES[l.mode]}${l.mult > 1 ? ` ×${l.mult}` : ''} · ${l.chooser === v.me ? (l.pushed ? t('you pushed') : t('you chose')) : t(l.pushed ? '{name} pushed' : '{name} chose', { name: esc(v.names[l.chooser]) })}`;
+  $('#handTable').innerHTML = `<tr><th></th><td>${t('Us')}</td><td>${t('Them')}</td></tr>${row(t('Tricks'), tu, tt)}${wu || wt ? row('Weis', wu, wt) : ''}${su || st ? row('Stöck', su, st) : ''}${l.mult > 1 ? row(`× ${l.mult}`, au, at) : ''}<tr class="sum"><th>${t('Total')}</th><td>${g.score[us]}</td><td>${g.score[1 - us]}</td></tr>`;
   const waiting = mode === 'online' ? v.ready.map((r, s) => (!r && !v.bots[s] && v.connected[s] ? s : -1)).filter(s => s >= 0) : [];
   const meReady = mode === 'online' && v.ready[v.me];
   $('#nextBtn').disabled = meReady;
-  $('#nextBtn').textContent = meReady ? `Waiting for ${waiting.map(s => v.names[s]).join(', ')}…` : 'Next hand';
+  $('#nextBtn').textContent = meReady ? t('Waiting for {name}…', { name: waiting.map(s => v.names[s]).join(', ') }) : t('Next hand');
 }
 
 function renderSheet(v) {
@@ -373,7 +376,7 @@ function renderSheet(v) {
     b += l.total[1 - us];
     return `<tr><th>${k + 1}</th><td class="m">${modeIcon(l.mode, 'si inl')}${l.mult > 1 ? `×${l.mult}` : ''}</td><td>${l.total[us]}${l.match === us ? ' ★' : ''}</td><td>${l.total[1 - us]}${l.match === 1 - us ? ' ★' : ''}</td><td class="run">${a} : ${b}</td></tr>`;
   });
-  $('#sheet').innerHTML = rows.length ? `<table class="tally"><tr><th>#</th><td></td><td>Us</td><td>Them</td><td class="run">total</td></tr>${rows.join('')}</table>` : '<p class="hint center">No hands played yet.</p>';
+  $('#sheet').innerHTML = rows.length ? `<table class="tally"><tr><th>#</th><td></td><td>${t('Us')}</td><td>${t('Them')}</td><td class="run">${t('total')}</td></tr>${rows.join('')}</table>` : `<p class="hint center">${t('No hands played yet.')}</p>`;
 }
 
 // ── Playing ──
@@ -490,7 +493,7 @@ $('#codeInput').addEventListener('input', e => { e.target.value = cleanCode(e.ta
 $('#joinForm').addEventListener('submit', e => {
   e.preventDefault();
   const code = cleanCode($('#codeInput').value);
-  if (code.length !== CODE_LEN) return showOnlineError(`Room codes have ${CODE_LEN} characters.`);
+  if (code.length !== CODE_LEN) return showOnlineError(t('Room codes have {n} characters.', { n: CODE_LEN }));
   goOnline(() => online.join(code, settings.name));
 });
 $('#resume').addEventListener('click', e => {
@@ -592,7 +595,7 @@ $('#copyLink').addEventListener('click', async () => {
   const url = online.inviteUrl();
   try {
     await navigator.clipboard.writeText(url);
-    toast('Invite link copied');
+    toast(t('Invite link copied'));
   } catch {
     toast(url);
   }
